@@ -1,0 +1,24 @@
+{
+  "id": "ai-select",
+  "name": "AI Select",
+  "version": "1.0.0",
+  "description": "One-click mask components for the subject, the sky, people, water, mountains, buildings and vegetation, found on your computer by small models. Fine-tune each with Edge and Feather.",
+  "author": "Anthony Reimche",
+  "main": "dist/index.js",
+  "license": "GPL-3.0-or-later",
+  "categories": ["tone"],
+  "keywords": ["mask", "select subject", "select sky", "segmentation", "landscape", "people", "selection"],
+  "repository": "anthonyreimche/AI-Select",
+  "worksWith": ["anthonyreimche/masking"],
+  "minAppVersion": "3.2.10",
+  "permissions": {
+    "network": [
+      "https://huggingface.co",
+      "https://*.hf.co",
+      "https://github.com",
+      "https://release-assets.githubusercontent.com",
+      "https://objects.githubusercontent.com"
+    ],
+    "reason": "Downloads its models once, when you first ask for them: the scene model (PP-MobileSeg, about 24 MB) from Hugging Face for sky, people, water, mountains, buildings and vegetation, and the subject model (U2-Netp, about 4.6 MB) from GitHub."
+  }
+}
