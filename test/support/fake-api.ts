@@ -30,7 +30,7 @@ import type {
 } from "../../src/safelight";
 import manifest from "../../safelight.json";
 
-type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "registerSettings" | "assetUrl"> & {
+type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "registerSettings" | "assetUrl" | "i18n"> & {
   settings: Pick<SafelightAPI["settings"], "get" | "set">;
   components: Pick<SafelightAPI["components"], "Slider">;
   develop: Pick<
@@ -81,6 +81,8 @@ export interface Rig {
   develop: { getState(): DevelopState; setState(patch: Partial<DevelopState>): void };
   /** The latest props of each slider drawn in `root`, in document order. */
   sliders(root: ParentNode): SliderProps[];
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
 
 export const photo = (id: string, extra: Partial<CatalogPhoto> = {}): CatalogPhoto =>
@@ -95,7 +97,19 @@ export const OPEN_PARAMS = { exposure: 0.5 } as unknown as DevelopParams;
 export const SAVED_PARAMS = { exposure: 1 } as unknown as DevelopParams;
 export const SAVED_BAG = { "other.amount": 1 };
 
-export function fakeApi(opts: { photos?: CatalogPhoto[]; kept?: string[]; frame?: () => FloatFrame | null } = {}): Rig {
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
+
+export function fakeApi(
+  opts: { photos?: CatalogPhoto[]; kept?: string[]; frame?: () => FloatFrame | null; language?: string; messages?: Record<string, string> } = {},
+): Rig {
+  const language = opts.language ?? "en";
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(opts.messages?.[key] ?? key, values);
+  };
   const kinds: MaskComponentKindContribution[] = [];
   const unregistered: string[] = [];
   const settings: SettingsContribution[] = [];
@@ -208,6 +222,13 @@ export function fakeApi(opts: { photos?: CatalogPhoto[]; kept?: string[]; frame?
       getEditState: async () => ({ stack: [{ params: SAVED_PARAMS, paramBag: SAVED_BAG }], currentIndex: 0 }) as unknown as EditState,
     },
     network: { cachedFile },
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
     ui: { Stack, Field, Select, Button, ProgressBar, Row, Text } as unknown as FakeMembers["ui"],
   };
 
@@ -224,6 +245,7 @@ export function fakeApi(opts: { photos?: CatalogPhoto[]; kept?: string[]; frame?
     files,
     develop: { getState: develop.getState, setState: (patch) => develop.setState(patch) },
     sliders: (root) => [...root.querySelectorAll("[data-slider]")].map((el) => sliderProps.get(Number(el.getAttribute("data-slider")))!),
+    asked,
   };
 }
 

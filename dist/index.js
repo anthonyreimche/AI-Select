@@ -106,26 +106,26 @@ function u(e) {
 //#endregion
 //#region src/detections.ts
 var d = "detections", f = 2048, p = 1, m = 2, h = 3, g = 16, ee = g * 4195328;
-function _(e) {
+function te(e) {
 	let t = 2166136261;
 	for (let n = 0; n < e.length; n++) t ^= e.charCodeAt(n), t = Math.imul(t, 16777619);
 	return (t >>> 0).toString(16).padStart(8, "0");
 }
-function v(e) {
+function _(e) {
 	return `${e.copyOf ?? e.id}|${e.relPath}|${e.fileSize}|${e.rotation ?? 0}`;
 }
-function y(e, t, n) {
-	return _(`${e}|${t}|${n}|${f}|1`);
+function v(e, t, n) {
+	return te(`${e}|${t}|${n}|${f}|1`);
 }
-var b = .001;
-function x(e) {
-	let { data: t } = e, n = Math.max(1, Math.round(t.length * b)), r = 0;
+var y = .001;
+function b(e) {
+	let { data: t } = e, n = Math.max(1, Math.round(t.length * y)), r = 0;
 	for (let e = 0; e < t.length; e++) if (t[e] >= 128 && ++r >= n) return !0;
 	return !1;
 }
-var S = new TextEncoder(), C = new TextDecoder();
-function te(e) {
-	let t = e.map((e) => [e.target, e.rev].map((e) => S.encode(e))), n = h;
+var x = new TextEncoder(), S = new TextDecoder();
+function C(e) {
+	let t = e.map((e) => [e.target, e.rev].map((e) => x.encode(e))), n = h;
 	e.forEach((e, r) => {
 		n += t[r].reduce((e, t) => e + 2 + t.length, 0) + 8 + e.data.length;
 	});
@@ -148,7 +148,7 @@ function ne(e) {
 			if (i + 2 > e.length) return null;
 			let r = t.getUint16(i, !0);
 			if (i + 2 + r > e.length) return null;
-			n.push(C.decode(e.subarray(i + 2, i + 2 + r))), i += 2 + r;
+			n.push(S.decode(e.subarray(i + 2, i + 2 + r))), i += 2 + r;
 		}
 		if (i + 8 > e.length) return null;
 		let o = t.getUint32(i, !0), s = t.getUint32(i + 4, !0);
@@ -180,7 +180,7 @@ async function re(e, t, n) {
 	return s;
 }
 async function ie(e) {
-	let t = await re(te(e), new CompressionStream("deflate"), Infinity);
+	let t = await re(C(e), new CompressionStream("deflate"), Infinity);
 	if (!t) throw RangeError("detections too large to pack");
 	let n = new Uint8Array(1 + t.length);
 	return n[0] = m, n.set(t, 1), n;
@@ -583,7 +583,7 @@ async function Ge(e, n, r, i) {
 			target: n,
 			rev: r,
 			...await Re(a).detect({
-				key: v(e),
+				key: _(e),
 				final: s.final,
 				target: n,
 				rgba: c,
@@ -602,7 +602,7 @@ async function Ge(e, n, r, i) {
 	}
 }
 async function Ke(e, t) {
-	let { model: n } = o(t), r = y(t, w[n].sha256, v(e)), i = Be(e.id);
+	let { model: n } = o(t), r = v(t, w[n].sha256, _(e)), i = Be(e.id);
 	await Ve(e.id, i);
 	let a = i.kept.get(t);
 	if (a?.detection.rev === r) return a.detection;
@@ -640,7 +640,7 @@ async function Ye(e) {
 		let o = await qe(Ke(a, i.target), r);
 		if (!o || r.aborted) return null;
 		let s = Le.get(o);
-		s === void 0 && (s = x(o), Le.set(o, s)), Me(t, i.target, s);
+		s === void 0 && (s = b(o), Le.set(o, s)), Me(t, i.target, s);
 		let { width: c, height: l } = o, d = `${t}/${n}`, f = `${o.rev}|${i.edge}|${i.feather}`, p = H.get(d);
 		if (p?.rev === f) return {
 			width: c,
@@ -728,21 +728,30 @@ var Z = {
 }, tt = r.map((e) => ({
 	value: e.id,
 	label: e.label
-}));
-function nt({ values: n, setValues: r, commit: i }) {
-	let { Slider: s } = t.components, { Button: c, ProgressBar: l, Row: d, Select: f, Stack: p, Text: m } = t.ui, { target: h, edge: g, feather: ee } = u(n), _ = o(h), v = w[_.model], y = je(), b = t.stores.useDevelopStore((e) => e.photoId), x = y.models[_.model], S = b === null ? null : z(b, h), C = S !== null && y.finding.includes(S), te = S !== null && !C && y.empty.includes(S);
+})), nt = {
+	scene: "Downloads the scene model ({size}) once and keeps it. It runs on this computer: your photos are never uploaded.",
+	subject: "Downloads the subject model ({size}) once and keeps it. It runs on this computer: your photos are never uploaded."
+};
+function rt({ values: n, setValues: r, commit: i }) {
+	let { Slider: s } = t.components, { Button: c, ProgressBar: l, Row: d, Select: f, Stack: p, Text: m } = t.ui, h = t.i18n.useT(), { target: g, edge: ee, feather: te } = u(n), _ = o(g), v = w[_.model], y = je(), b = t.stores.useDevelopStore((e) => e.photoId), x = y.models[_.model], S = b === null ? null : z(b, g), C = S !== null && y.finding.includes(S), ne = S !== null && !C && y.empty.includes(S);
 	return e.useEffect(() => void Qe(_.model), [_.model]), /* @__PURE__ */ e.createElement(p, { gap: 6 }, /* @__PURE__ */ e.createElement(f, {
-		ariaLabel: "Find",
-		title: `${Z.find} ${_.label}: ${_.tip}.`,
-		value: h,
-		options: tt,
+		ariaLabel: h("Find"),
+		title: h(`${Z.find} {target}: {detail}.`, {
+			target: h(_.label),
+			detail: h(_.tip)
+		}),
+		value: g,
+		options: tt.map((e) => ({
+			...e,
+			label: h(e.label)
+		})),
 		onChange: (e) => {
 			a(e) && (r({ target: e }), i("AI Select Find"));
 		}
 	}), /* @__PURE__ */ e.createElement(p, { gap: 2 }, /* @__PURE__ */ e.createElement(s, {
-		title: Z.edge,
-		label: "Edge",
-		value: g,
+		title: h(Z.edge),
+		label: h("Edge"),
+		value: ee,
 		min: -100,
 		max: 100,
 		step: 1,
@@ -750,9 +759,9 @@ function nt({ values: n, setValues: r, commit: i }) {
 		onChange: (e) => r({ edge: e }),
 		onCommit: () => i("AI Select Edge")
 	}), /* @__PURE__ */ e.createElement(s, {
-		title: Z.feather,
-		label: "Feather",
-		value: ee,
+		title: h(Z.feather),
+		label: h("Feather"),
+		value: te,
 		min: 0,
 		max: 100,
 		step: 1,
@@ -762,15 +771,15 @@ function nt({ values: n, setValues: r, commit: i }) {
 	})), x === "missing" && /* @__PURE__ */ e.createElement(c, {
 		variant: "primary",
 		size: "sm",
-		title: `Downloads the ${_.model} model (${se(_.model)}) once and keeps it. It runs on this computer: your photos are never uploaded.`,
+		title: h(nt[_.model], { size: se(_.model) }),
 		onClick: () => void $e(_.model)
-	}, "Download model"), x === "downloading" && /* @__PURE__ */ e.createElement(p, { gap: 4 }, /* @__PURE__ */ e.createElement(m, { tone: "secondary" }, v.downloading), /* @__PURE__ */ e.createElement(l, {
+	}, h("Download model")), x === "downloading" && /* @__PURE__ */ e.createElement(p, { gap: 4 }, /* @__PURE__ */ e.createElement(m, { tone: "secondary" }, h(v.downloading)), /* @__PURE__ */ e.createElement(l, {
 		value: y.progress[_.model],
-		label: v.downloading
-	})), C && /* @__PURE__ */ e.createElement(p, { gap: 4 }, /* @__PURE__ */ e.createElement(m, { tone: "secondary" }, _.finding), /* @__PURE__ */ e.createElement(l, {
+		label: h(v.downloading)
+	})), C && /* @__PURE__ */ e.createElement(p, { gap: 4 }, /* @__PURE__ */ e.createElement(m, { tone: "secondary" }, h(_.finding)), /* @__PURE__ */ e.createElement(l, {
 		indeterminate: !0,
-		label: _.finding
-	})), te && /* @__PURE__ */ e.createElement(m, { tone: "secondary" }, _.nothing), y.error && /* @__PURE__ */ e.createElement(d, {
+		label: h(_.finding)
+	})), ne && /* @__PURE__ */ e.createElement(m, { tone: "secondary" }, h(_.nothing)), y.error && /* @__PURE__ */ e.createElement(d, {
 		gap: 6,
 		align: "flex-start"
 	}, /* @__PURE__ */ e.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ e.createElement(m, {
@@ -779,13 +788,13 @@ function nt({ values: n, setValues: r, commit: i }) {
 	}, y.error)), /* @__PURE__ */ e.createElement(c, {
 		variant: "ghost",
 		size: "sm",
-		"aria-label": "Dismiss",
+		"aria-label": h("Dismiss"),
 		onClick: () => L({ error: null })
 	}, "✕")));
 }
 //#endregion
 //#region src/index.tsx
-var Q = "defaultTarget", rt = { fields: [{
+var Q = "defaultTarget", it = { fields: [{
 	key: Q,
 	label: "A new selection finds",
 	type: "select",
@@ -795,29 +804,29 @@ var Q = "defaultTarget", rt = { fields: [{
 		label: e.label
 	}))
 }] }, $ = null;
-function it() {
+function at() {
 	let e = t.settings.get(Q, s);
 	return a(e) ? e : s;
 }
-function at(e) {
-	n(e), e.registerSettings(rt), e.develop.registerMaskComponentKind({
+function ot(e) {
+	n(e), e.registerSettings(it), e.develop.registerMaskComponentKind({
 		name: "ai",
 		label: "AI Select",
 		icon: "◈",
 		commitLabel: "AI Select",
 		create: () => ({
-			target: it(),
+			target: at(),
 			edge: 0,
 			feather: 10
 		}),
-		Controls: nt,
+		Controls: rt,
 		coverage: Ye
 	}), $ = Xe();
 }
-function ot() {
+function st() {
 	$?.(), $ = null, et(), Ze(), oe(), Ne(), t?.develop.unregisterMaskComponentKind("ai");
 }
 //#endregion
-export { Q as DEFAULT_TARGET_SETTING, rt as SETTINGS, at as activate, ot as deactivate };
+export { Q as DEFAULT_TARGET_SETTING, it as SETTINGS, ot as activate, st as deactivate };
 
 //# sourceMappingURL=index.js.map

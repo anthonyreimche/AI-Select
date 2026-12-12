@@ -9,7 +9,7 @@ import { React, api } from "./rt";
 import { checkModel, downloadModel } from "./actions";
 import { MODELS, sizeText } from "./models";
 import { findingKey, setUi, useUi } from "./state";
-import { DEFAULT_EDGE, DEFAULT_FEATHER, TARGETS, isTargetId, normalizeValues, targetOf } from "./targets";
+import { DEFAULT_EDGE, DEFAULT_FEATHER, TARGETS, isTargetId, normalizeValues, targetOf, type ModelId } from "./targets";
 
 export const TIPS = {
   find: "What to select. The subject is found by one model, and the sky and the parts of a scene by another.",
@@ -19,9 +19,16 @@ export const TIPS = {
 
 const OPTIONS = TARGETS.map((t) => ({ value: t.id, label: t.label }));
 
+/** The download button's tooltip, by model. */
+const DOWNLOAD_TIPS: Record<ModelId, string> = {
+  scene: "Downloads the scene model ({size}) once and keeps it. It runs on this computer: your photos are never uploaded.",
+  subject: "Downloads the subject model ({size}) once and keeps it. It runs on this computer: your photos are never uploaded.",
+};
+
 export function AiControls({ values, setValues, commit }: MaskComponentControlsProps) {
   const { Slider } = api.components;
   const { Button, ProgressBar, Row, Select, Stack, Text } = api.ui;
+  const t = api.i18n.useT();
   const { target: targetId, edge, feather } = normalizeValues(values);
   const target = targetOf(targetId);
   const model = MODELS[target.model];
@@ -37,20 +44,21 @@ export function AiControls({ values, setValues, commit }: MaskComponentControlsP
   return (
     <Stack gap={6}>
       <Select
-        ariaLabel="Find"
-        title={`${TIPS.find} ${target.label}: ${target.tip}.`}
+        ariaLabel={t("Find")}
+        title={t(`${TIPS.find} {target}: {detail}.`, { target: t(target.label), detail: t(target.tip) })}
         value={targetId}
-        options={OPTIONS}
+        options={OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
         onChange={(v) => {
           if (!isTargetId(v)) return;
           setValues({ target: v });
+          // Undo's step names are stored with the edit, so they stay English.
           commit("AI Select Find");
         }}
       />
       <Stack gap={2}>
         <Slider
-          title={TIPS.edge}
-          label="Edge"
+          title={t(TIPS.edge)}
+          label={t("Edge")}
           value={edge}
           min={-100}
           max={100}
@@ -60,8 +68,8 @@ export function AiControls({ values, setValues, commit }: MaskComponentControlsP
           onCommit={() => commit("AI Select Edge")}
         />
         <Slider
-          title={TIPS.feather}
-          label="Feather"
+          title={t(TIPS.feather)}
+          label={t("Feather")}
           value={feather}
           min={0}
           max={100}
@@ -75,25 +83,25 @@ export function AiControls({ values, setValues, commit }: MaskComponentControlsP
         <Button
           variant="primary"
           size="sm"
-          title={`Downloads the ${target.model} model (${sizeText(target.model)}) once and keeps it. It runs on this computer: your photos are never uploaded.`}
+          title={t(DOWNLOAD_TIPS[target.model], { size: sizeText(target.model) })}
           onClick={() => void downloadModel(target.model)}
         >
-          Download model
+          {t("Download model")}
         </Button>
       )}
       {modelState === "downloading" && (
         <Stack gap={4}>
-          <Text tone="secondary">{model.downloading}</Text>
-          <ProgressBar value={ui.progress[target.model]} label={model.downloading} />
+          <Text tone="secondary">{t(model.downloading)}</Text>
+          <ProgressBar value={ui.progress[target.model]} label={t(model.downloading)} />
         </Stack>
       )}
       {finding && (
         <Stack gap={4}>
-          <Text tone="secondary">{target.finding}</Text>
-          <ProgressBar indeterminate label={target.finding} />
+          <Text tone="secondary">{t(target.finding)}</Text>
+          <ProgressBar indeterminate label={t(target.finding)} />
         </Stack>
       )}
-      {nothing && <Text tone="secondary">{target.nothing}</Text>}
+      {nothing && <Text tone="secondary">{t(target.nothing)}</Text>}
       {ui.error && (
         <Row gap={6} align="flex-start">
           <div style={{ flex: 1 }}>
@@ -101,7 +109,7 @@ export function AiControls({ values, setValues, commit }: MaskComponentControlsP
               {ui.error}
             </Text>
           </div>
-          <Button variant="ghost" size="sm" aria-label="Dismiss" onClick={() => setUi({ error: null })}>
+          <Button variant="ghost" size="sm" aria-label={t("Dismiss")} onClick={() => setUi({ error: null })}>
             ✕
           </Button>
         </Row>

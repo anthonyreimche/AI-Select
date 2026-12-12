@@ -5,6 +5,7 @@
 // and ended after a minute without work.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import manifest from "../safelight.json";
 import { WorkerEstimator, type EstimatorTimes } from "../src/seg/estimator";
 import type { DetectRequest } from "../src/seg/detector";
 import { initRuntime } from "../src/rt";
@@ -65,7 +66,7 @@ describe("the runtime's files", () => {
     const { est, workers } = estimator([works]);
     await est.detect(REQUEST);
     const init = workers[0].requests[0];
-    expect(init.kind === "init" && init.ortUrl).toBe("app://bundle/__plugins__/ai-select/dist/ort/ort.wasm.min.mjs?v=1.0.0");
+    expect(init.kind === "init" && init.ortUrl).toBe(`app://bundle/__plugins__/ai-select/dist/ort/ort.wasm.min.mjs?v=${manifest.version}`);
     expect(init.kind === "init" && init.wasmBase).toBe("app://bundle/__plugins__/ai-select/dist/ort/");
     expect(init.kind === "init" && init.model).toBe("scene");
   });

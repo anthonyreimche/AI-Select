@@ -26,6 +26,10 @@ You can choose what a new component finds in Preferences ▸ Extensions ▸ AI S
 - A photo holds at most four components from extensions such as this one and Fuzzy Select.
 - On a computer where its model isn't downloaded yet, a photo's AI Select components stay empty until you download it, unless the photo was already looked at elsewhere: what was found is kept with the photo.
 
+## Languages
+
+From 1.1.0, on Safelight 3.2.11 or newer, the component's panel in Masking and Preferences ▸ AI Select follow Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Undo's step names stay in English, because they are saved with the edit.
+
 ## The models
 
 - **Scene model**: PP-MobileSeg-Base from PaddleSeg, trained on ADE20K, licensed under Apache-2.0. Downloaded from Hugging Face at a fixed revision. Sky Replacement uses the same model.
