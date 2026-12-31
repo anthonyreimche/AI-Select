@@ -633,11 +633,8 @@ function $e(e, t) {
 		}, () => n(null));
 	});
 }
-function et(e, t, n) {
-	B.delete(e), B.set(e, {
-		rev: t,
-		bitmap: n
-	});
+function et(e, t) {
+	B.delete(e), B.set(e, t);
 	for (let e of B.keys()) {
 		if (B.size <= Re) break;
 		B.delete(e);
@@ -653,21 +650,22 @@ async function tt(e) {
 		if (!o || r.aborted) return null;
 		let s = Be.get(o);
 		s === void 0 && (s = S(o), Be.set(o, s)), Fe(t, i.target, s);
-		let { width: c, height: l } = o, d = `${t}/${n}`, f = `${o.rev}|${i.edge}|${i.feather}`, p = B.get(d);
-		if (p?.rev === f) return {
+		let { width: c, height: l } = o, d = `${t}/${n}`, { edge: f, feather: p } = i, m = B.get(d);
+		if (m?.detection === o && m.edge === f && m.feather === p) return {
 			width: c,
 			height: l,
-			data: p.bitmap.data.slice()
+			data: m.data.slice()
 		};
-		let m = i.edge === 0 && i.feather === 0 ? o.data.slice() : await je(o, i, r);
-		return r.aborted ? null : (et(d, f, {
-			width: c,
-			height: l,
-			data: m
+		let h = f === 0 && p === 0 ? o.data.slice() : await je(o, i, r);
+		return r.aborted ? null : (et(d, {
+			detection: o,
+			edge: f,
+			feather: p,
+			data: h
 		}), {
 			width: c,
 			height: l,
-			data: m.slice()
+			data: h.slice()
 		});
 	} catch {
 		return null;

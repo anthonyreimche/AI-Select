@@ -9,6 +9,7 @@ import { initRuntime } from "../src/rt";
 import type { DetectRequest } from "../src/seg/detector";
 import { getUi, resetUi } from "../src/state";
 import type { TargetId } from "../src/targets";
+import type { FloatFrame } from "../src/safelight";
 import { OPEN_PARAMS, SAVED_BAG, SAVED_PARAMS, fakeApi, frame, photo, type Rig } from "./support/fake-api";
 
 const BOTH = [MODELS.scene.sha256, MODELS.subject.sha256];
@@ -259,6 +260,31 @@ describe("before the RAW decodes", () => {
       await coverage(request({ target: "sky" }));
       expect(est.calls.map((c) => c.req.final)).toEqual([false, true]);
       await vi.waitFor(() => expect(rig.photoData.get(`${DATA_KEY}|p1`)).toBeInstanceOf(Uint8Array));
+    } finally {
+      stop();
+    }
+  });
+
+  it.each([
+    ["as it was found", { edge: 0, feather: 0 }],
+    ["with Edge and Feather", { edge: 20, feather: 10 }],
+  ])("covers the photo with its own detection, not the preview's of another size, %s", async (_, shape) => {
+    let made: FloatFrame = { ...frame(false), height: 1, data: new Float32Array(4 * 1 * 4).fill(0.2) };
+    setUp({ kept: BOTH, frame: () => made });
+    rig.develop.setState({ photoId: "p1" });
+    const stop = watchSource();
+    try {
+      const open = est.hold();
+      const first = coverage(request({ target: "sky", ...shape }));
+      await vi.waitFor(() => expect(est.calls).toHaveLength(1));
+      made = frame(true);
+      rig.develop.setState({ sourceSize: { width: 6000, height: 4000 } });
+      open();
+      await expect(first).resolves.toMatchObject({ width: 4, height: 1 });
+      await vi.waitFor(() => expect(rig.refreshes).toContain(KIND_NAME));
+      const own = await coverage(request({ target: "sky", ...shape }));
+      expect(own).toMatchObject({ width: 4, height: 2 });
+      expect(own?.data).toHaveLength(4 * 2);
     } finally {
       stop();
     }

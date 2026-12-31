@@ -34,6 +34,13 @@ interface Kept {
   final: boolean;
 }
 
+interface Shaped {
+  detection: Detection;
+  edge: number;
+  feather: number;
+  data: MaskCoverageBitmap["data"];
+}
+
 interface PhotoCache {
   kept: Map<TargetId, Kept>;
   loading: Promise<void> | null;
@@ -42,7 +49,9 @@ interface PhotoCache {
 let makeEstimator = (model: ModelId): Estimator => new WorkerEstimator({ model, loadModel: () => modelFile(model).load() });
 const estimators = new Map<ModelId, Estimator>();
 const cache = new Map<string, PhotoCache>();
-const shaped = new Map<string, { rev: string; bitmap: MaskCoverageBitmap }>();
+/** Each component's bitmap and the detection it was shaped from: one made from
+ *  the camera preview has the revision of the photo's own, and often another size. */
+const shaped = new Map<string, Shaped>();
 const jobs = new Map<string, Promise<Detection | null>>();
 /** Whether each detection found its target, worked out once. */
 const found = new WeakMap<Detection, boolean>();
@@ -229,9 +238,9 @@ function unlessAborted<T>(work: Promise<T | null>, signal: AbortSignal): Promise
   });
 }
 
-function rememberShaped(key: string, rev: string, bitmap: MaskCoverageBitmap): void {
+function rememberShaped(key: string, made: Shaped): void {
   shaped.delete(key);
-  shaped.set(key, { rev, bitmap });
+  shaped.set(key, made);
   for (const old of shaped.keys()) {
     if (shaped.size <= MAX_SHAPED) break;
     shaped.delete(old);
@@ -255,12 +264,12 @@ export async function coverage(req: MaskCoverageRequest): Promise<MaskCoverageBi
     noteFound(photoId, values.target, hit);
     const { width, height } = detection;
     const key = `${photoId}/${componentId}`;
-    const rev = `${detection.rev}|${values.edge}|${values.feather}`;
+    const { edge, feather } = values;
     const kept = shaped.get(key);
-    if (kept?.rev === rev) return { width, height, data: kept.bitmap.data.slice() };
-    const data = values.edge === 0 && values.feather === 0 ? detection.data.slice() : await shapeInWorker(detection, values, signal);
+    if (kept?.detection === detection && kept.edge === edge && kept.feather === feather) return { width, height, data: kept.data.slice() };
+    const data = edge === 0 && feather === 0 ? detection.data.slice() : await shapeInWorker(detection, values, signal);
     if (signal.aborted) return null;
-    rememberShaped(key, rev, { width, height, data });
+    rememberShaped(key, { detection, edge, feather, data });
     return { width, height, data: data.slice() };
   } catch {
     return null;
