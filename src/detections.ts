@@ -53,7 +53,7 @@ export interface PhotoSource {
 /** The revision of a photo whose file is known to hold something else than when
  *  it was imported. One without a dot names contents read again and found as
  *  they were. */
-function contentsChange({ fileRevision }: PhotoSource): string | undefined {
+export function contentsChange({ fileRevision }: PhotoSource): string | undefined {
   return fileRevision?.includes(".") ? fileRevision : undefined;
 }
 

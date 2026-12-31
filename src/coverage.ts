@@ -7,7 +7,7 @@
 
 import type { CatalogPhoto, MaskCoverageBitmap, MaskCoverageRequest } from "./safelight";
 import { api } from "./rt";
-import { DATA_KEY, DETECT_EDGE, covers, detectionRev, packDetections, sourceKeyOf, unpackDetections, type Detection } from "./detections";
+import { DATA_KEY, DETECT_EDGE, contentsChange, covers, detectionRev, packDetections, sourceKeyOf, unpackDetections, type Detection } from "./detections";
 import { MODELS, modelFile } from "./models";
 import { srgbPixels, type Pixels } from "./pixels";
 import { WorkerEstimator } from "./seg/estimator";
@@ -54,6 +54,15 @@ const writing = new Map<string, Promise<void>>();
 const sourceEpochs = new Map<string, number>();
 /** Open photos that had no live frame yet: asked again when it arrives. */
 const awaitingSource = new Set<string>();
+/** Open photos whose file was saved again, until Develop draws the new picture:
+ *  the live frame still holds the old one. */
+const outdated = new Set<string>();
+/** Called when what Develop shows, or whether it shows, changes. */
+let waiting: (() => void)[] = [];
+
+function wake(): void {
+  for (const go of waiting.splice(0)) go();
+}
 
 const epochOf = (photoId: string) => sourceEpochs.get(photoId) ?? 0;
 /** Moves on when the extension stops: work begun before leaves nothing behind. */
@@ -74,6 +83,7 @@ const estimatorFor = (model: ModelId): Estimator => {
 };
 
 const openPhotoId = () => api.stores.useDevelopStore.getState().photoId;
+const inDevelop = () => api.stores.useUIStore.getState().activeModule === "develop";
 const photoRecord = (id: string): CatalogPhoto | undefined => api.stores.useCatalogStore.getState().photos.find((p) => p.id === id);
 
 function cacheFor(photoId: string): PhotoCache {
@@ -116,10 +126,16 @@ function writeDetections(photoId: string, photo: PhotoCache): void {
   });
 }
 
+/** Resolves once the live frame is no older than the photo's file, or can't be
+ *  waited for: another photo opened, or Develop was left. */
+async function settled(photoId: string): Promise<void> {
+  while (outdated.has(photoId) && openPhotoId() === photoId && inDevelop()) await new Promise<void>((resolve) => waiting.push(resolve));
+}
+
 /** The colour the masks compare, as the models read it, and whether it came
  *  from the photo itself rather than the camera preview. */
 async function pixelsOf(photoId: string): Promise<{ pixels: Pixels; final: boolean } | null> {
-  const open = openPhotoId() === photoId;
+  const open = openPhotoId() === photoId && !outdated.has(photoId);
   const frame = open
     ? await api.develop.captureFloatFrame(api.stores.useDevelopStore.getState().params, { point: "mask", maxEdge: DETECT_EDGE })
     : await (async () => {
@@ -145,6 +161,8 @@ async function detect(photo: CatalogPhoto, target: TargetId, rev: string, kept: 
   const mine = generation;
   setUi((s) => ({ finding: [...s.finding, busy] }));
   try {
+    await settled(photo.id);
+    if (mine !== generation) return null;
     const epoch = epochOf(photo.id);
     const got = await pixelsOf(photo.id);
     if (!got) {
@@ -251,9 +269,14 @@ export async function coverage(req: MaskCoverageRequest): Promise<MaskCoverageBi
 
 /** Once the open photo's own source arrives, drops its detections made from
  *  the camera preview (and those still being made), and asks again for one
- *  that had no frame, so they are made from the photo. */
+ *  that had no frame, so they are made from the photo. Notes when its file is
+ *  saved again, whose picture arrives later. */
 export function watchSource(): () => void {
-  return api.stores.useDevelopStore.subscribe((state, prev) => {
+  const { useCatalogStore, useDevelopStore, useUIStore } = api.stores;
+  const stopDevelop = useDevelopStore.subscribe((state, prev) => {
+    if (state.photoId !== prev.photoId) outdated.clear();
+    else if (state.photoId !== null && state.sourceSize !== prev.sourceSize && state.sourceSize.width > 0) outdated.delete(state.photoId);
+    if (state.photoId !== prev.photoId || state.sourceSize !== prev.sourceSize) wake();
     if (state.photoId === null || state.photoId !== prev.photoId || state.sourceSize === prev.sourceSize) return;
     sourceEpochs.set(state.photoId, epochOf(state.photoId) + 1);
     let dropped = awaitingSource.delete(state.photoId);
@@ -267,6 +290,21 @@ export function watchSource(): () => void {
     for (const key of shaped.keys()) if (key.startsWith(`${state.photoId}/`)) shaped.delete(key);
     api.develop.refreshMaskCoverage(KIND_NAME);
   });
+  const stopCatalog = useCatalogStore.subscribe((state, prev) => {
+    const id = openPhotoId();
+    if (id === null || state.photos === prev.photos) return;
+    const now = state.photos.find((p) => p.id === id);
+    const was = prev.photos.find((p) => p.id === id);
+    if (now && was && now !== was && contentsChange(now) !== contentsChange(was)) outdated.add(id);
+  });
+  const stopModules = useUIStore.subscribe((state, prev) => {
+    if (state.activeModule !== prev.activeModule) wake();
+  });
+  return () => {
+    stopDevelop();
+    stopCatalog();
+    stopModules();
+  };
 }
 
 export function resetCoverage(): void {
@@ -278,4 +316,6 @@ export function resetCoverage(): void {
   jobs.clear();
   sourceEpochs.clear();
   awaitingSource.clear();
+  outdated.clear();
+  wake();
 }

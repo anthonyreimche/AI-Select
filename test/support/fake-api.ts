@@ -43,7 +43,7 @@ type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "reg
     | "getPhotoData"
     | "putPhotoData"
   >;
-  stores: Pick<SafelightAPI["stores"], "useDevelopStore" | "useCatalogStore">;
+  stores: Pick<SafelightAPI["stores"], "useDevelopStore" | "useCatalogStore" | "useUIStore">;
   catalog: Pick<SafelightAPI["catalog"], "getEditState">;
   network: Pick<SafelightAPI["network"], "cachedFile">;
   ui: Pick<SafelightAPI["ui"], "Stack" | "Field" | "Select" | "Button" | "ProgressBar" | "Row" | "Text">;
@@ -80,6 +80,8 @@ export interface Rig {
   /** The open photo, as Develop holds it. */
   develop: { getState(): DevelopState; setState(patch: Partial<DevelopState>): void };
   catalog: StoreApi<{ photos: CatalogPhoto[] }>;
+  /** The module on screen. */
+  ui: StoreApi<{ activeModule: string }>;
   /** The latest props of each slider drawn in `root`, in document order. */
   sliders(root: ParentNode): SliderProps[];
   /** Every key the extension asked api.i18n for, in any language. */
@@ -122,6 +124,7 @@ export function fakeApi(
   const files = new Map<string, FakeFile>();
   const develop = create<DevelopState>()(() => ({ photoId: null, params: OPEN_PARAMS, sourceSize: null }));
   const catalog = create<{ photos: CatalogPhoto[] }>()(() => ({ photos: opts.photos ?? [photo("p1"), photo("p2")] }));
+  const ui = create<{ activeModule: string }>()(() => ({ activeModule: "develop" }));
   const sliderProps = new Map<number, SliderProps>();
   let nextSlider = 0;
   const makeFrame = opts.frame ?? (() => frame());
@@ -218,6 +221,7 @@ export function fakeApi(
     stores: {
       useDevelopStore: develop as unknown as SafelightAPI["stores"]["useDevelopStore"],
       useCatalogStore: catalog as unknown as SafelightAPI["stores"]["useCatalogStore"],
+      useUIStore: ui as unknown as SafelightAPI["stores"]["useUIStore"],
     },
     catalog: {
       getEditState: async () => ({ stack: [{ params: SAVED_PARAMS, paramBag: SAVED_BAG }], currentIndex: 0 }) as unknown as EditState,
@@ -246,6 +250,7 @@ export function fakeApi(
     files,
     develop: { getState: develop.getState, setState: (patch) => develop.setState(patch) },
     catalog,
+    ui,
     sliders: (root) => [...root.querySelectorAll("[data-slider]")].map((el) => sliderProps.get(Number(el.getAttribute("data-slider")))!),
     asked,
   };

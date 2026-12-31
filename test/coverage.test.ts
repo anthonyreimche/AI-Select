@@ -280,3 +280,82 @@ describe("before the RAW decodes", () => {
     }
   });
 });
+
+describe("the open photo's file is saved again", () => {
+  const LEFT = new Uint8Array([255, 255, 0, 0, 255, 255, 0, 0]);
+  const save = (fileRevision = "c7028d94d949fde5.mybb2eqc") =>
+    rig.catalog.setState((s) => ({ photos: s.photos.map((p) => (p.id === "p1" ? { ...p, fileRevision } : p)) }));
+  /** The new file's picture is drawn in Develop. */
+  const arrive = () => rig.develop.setState({ sourceSize: { width: 6000, height: 4000 } });
+  const settle = () => new Promise((r) => setTimeout(r, 5));
+  let stop: () => void;
+
+  beforeEach(async () => {
+    arrive();
+    rig.develop.setState({ photoId: "p1" });
+    stop = watchSource();
+    await coverage(request({ target: "sky" }));
+    rig.captures.length = 0;
+    est.calls.length = 0;
+  });
+  afterEach(() => stop());
+
+  it("has a frame that asks meanwhile (its grid preview, an export) wait for the new picture", async () => {
+    save();
+    const asked = coverage(request({ target: "sky" }));
+    rig.develop.setState({ sourceSize: { width: 0, height: 0 } });
+    await settle();
+    expect(rig.captures).toHaveLength(0);
+    expect(est.calls).toHaveLength(0);
+    arrive();
+    await expect(asked).resolves.toEqual({ width: 4, height: 2, data: LEFT });
+    expect(rig.captures).toHaveLength(1);
+    expect(est.calls).toHaveLength(1);
+  });
+
+  it("is read from its file away from Develop, which still holds the old picture", async () => {
+    rig.ui.setState({ activeModule: "library" });
+    save();
+    await expect(coverage(request({ target: "sky" }))).resolves.toEqual({ width: 4, height: 2, data: LEFT });
+    expect(rig.captures).toHaveLength(0);
+    expect(rig.renders).toEqual([{ photoId: "p1", params: SAVED_PARAMS, options: { point: "mask", maxEdge: 2048, paramBag: SAVED_BAG } }]);
+  });
+
+  it.each([
+    ["Develop is left", () => rig.ui.setState({ activeModule: "library" })],
+    ["another photo opens", () => rig.develop.setState({ photoId: "p2" })],
+  ])("is read from its file when %s before the new picture arrives", async (_, leave) => {
+    save();
+    const asked = coverage(request({ target: "sky" }));
+    await settle();
+    leave();
+    await expect(asked).resolves.not.toBeNull();
+    expect(rig.captures).toHaveLength(0);
+    expect(rig.renders.map((r) => r.photoId)).toEqual(["p1"]);
+  });
+
+  it("reads Develop's picture again once it is the new one", async () => {
+    save();
+    rig.develop.setState({ sourceSize: { width: 0, height: 0 } });
+    arrive();
+    await coverage(request({ target: "sky" }));
+    expect(rig.captures).toHaveLength(1);
+    expect(rig.renders).toHaveLength(0);
+  });
+
+  it("goes on with the detection it has while the file holds what it did", async () => {
+    save("c7028d94d949fde5");
+    await expect(coverage(request({ target: "sky" }))).resolves.not.toBeNull();
+    expect(est.calls).toHaveLength(0);
+  });
+
+  it("leaves nothing waiting when the extension stops", async () => {
+    save();
+    const asked = coverage(request({ target: "sky" }));
+    await settle();
+    resetCoverage();
+    await expect(asked).resolves.toBeNull();
+    expect(rig.captures).toHaveLength(0);
+    expect(rig.renders).toHaveLength(0);
+  });
+});
