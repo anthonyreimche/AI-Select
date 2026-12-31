@@ -39,10 +39,29 @@ export function hash(text: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
-/** What a photo's source is: a virtual copy shares its original's, and a
- *  replaced file or a rotation reads as another source. */
-export function sourceKeyOf(photo: { id: string; copyOf?: string; relPath: string; fileSize: number; rotation?: number }): string {
-  return `${photo.copyOf ?? photo.id}|${photo.relPath}|${photo.fileSize}|${photo.rotation ?? 0}`;
+/** What tells one photo's source from another. Safelight before 3.3.1 gives no
+ *  fileRevision. */
+export interface PhotoSource {
+  id: string;
+  copyOf?: string;
+  relPath: string;
+  fileSize: number;
+  rotation?: number;
+  fileRevision?: string;
+}
+
+/** The revision of a photo whose file is known to hold something else than when
+ *  it was imported. One without a dot names contents read again and found as
+ *  they were. */
+function contentsChange({ fileRevision }: PhotoSource): string | undefined {
+  return fileRevision?.includes(".") ? fileRevision : undefined;
+}
+
+/** What a photo's source is: a virtual copy shares its original's, and a file
+ *  replaced or saved again, or a rotation, reads as another source. */
+export function sourceKeyOf(photo: PhotoSource): string {
+  const change = contentsChange(photo);
+  return `${photo.copyOf ?? photo.id}|${photo.relPath}|${photo.fileSize}|${photo.rotation ?? 0}${change ? `|${change}` : ""}`;
 }
 
 export function detectionRev(target: TargetId, modelSha: string, sourceKey: string): string {

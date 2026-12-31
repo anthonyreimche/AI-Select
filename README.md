@@ -20,7 +20,7 @@ You can choose what a new component finds in Preferences ▸ Extensions ▸ AI S
 
 ## Things to know
 
-- A selection follows the photo, not its edit: changing the exposure or the white balance never makes it look again. Replacing the file or rotating the photo does.
+- A selection follows the photo, not its edit: changing the exposure or the white balance never makes it look again. Replacing the file or rotating the photo does. So does saving the file again in another app, on Safelight 3.3.1 or newer even when its size stays the same; the component's Edge and Feather stay as you set them.
 - The parts of a scene are found by a model that knows about 150 kinds of things. Water counts sea, lakes, rivers, pools and waterfalls; Buildings counts houses, towers and huts; Vegetation counts trees, grass, plants and flowers.
 - Subject finds the one thing the photo is about. On a busy scene with no clear subject it may pick out little or too much; People or Buildings then do better.
 - A photo holds at most four components from extensions such as this one and Fuzzy Select.

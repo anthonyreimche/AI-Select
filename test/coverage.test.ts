@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KIND_NAME, coverage, resetCoverage, useEstimators, watchSource, type Estimator } from "../src/coverage";
-import { DATA_KEY, packDetections, detectionRev, sourceKeyOf } from "../src/detections";
+import { DATA_KEY, packDetections, detectionRev, sourceKeyOf, unpackDetections } from "../src/detections";
 import { MODELS, forgetModelFiles } from "../src/models";
 import { initRuntime } from "../src/rt";
 import type { DetectRequest } from "../src/seg/detector";
@@ -194,6 +194,23 @@ describe("a photo that isn't open", () => {
     rig.photoData.set(`${DATA_KEY}|p2`, await packDetections([{ target, rev, width: 2, height: 1, data: new Uint8Array([9, 200]) }]));
     await coverage(request({ target }, "p2"));
     expect(est.calls).toHaveLength(1);
+  });
+
+  it("finds it again when the file was saved again at the same size, and keeps the new one", async () => {
+    const target: TargetId = "vegetation";
+    const rev = detectionRev(target, MODELS.scene.sha256, sourceKeyOf(photo("p2")));
+    rig.photoData.set(`${DATA_KEY}|p2`, await packDetections([{ target, rev, width: 2, height: 1, data: new Uint8Array([9, 200]) }]));
+    await coverage(request({ target }, "p2"));
+    expect(est.calls).toHaveLength(0);
+
+    const saved = { ...photo("p2"), fileRevision: "c7028d94d949fde5.mybb2eqc" };
+    rig.catalog.setState((s) => ({ photos: s.photos.map((p) => (p.id === "p2" ? saved : p)) }));
+    await expect(coverage(request({ target }, "p2"))).resolves.toEqual({ width: 4, height: 2, data: new Uint8Array([255, 255, 0, 0, 255, 255, 0, 0]) });
+    expect(est.calls).toHaveLength(1);
+    await vi.waitFor(async () => {
+      const [kept] = (await unpackDetections(rig.photoData.get(`${DATA_KEY}|p2`)!)) ?? [];
+      expect(kept.rev).toBe(detectionRev(target, MODELS.scene.sha256, sourceKeyOf(saved)));
+    });
   });
 
   it("covers nothing for a photo the catalogue doesn't hold", async () => {

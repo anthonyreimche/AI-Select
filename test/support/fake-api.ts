@@ -7,7 +7,7 @@
 // plain elements that name their props in data attributes.
 
 import * as React from "react";
-import { create } from "zustand";
+import { create, type StoreApi } from "zustand";
 import type {
   ButtonProps,
   CachedFile,
@@ -79,6 +79,7 @@ export interface Rig {
   files: Map<string, FakeFile>;
   /** The open photo, as Develop holds it. */
   develop: { getState(): DevelopState; setState(patch: Partial<DevelopState>): void };
+  catalog: StoreApi<{ photos: CatalogPhoto[] }>;
   /** The latest props of each slider drawn in `root`, in document order. */
   sliders(root: ParentNode): SliderProps[];
   /** Every key the extension asked api.i18n for, in any language. */
@@ -244,6 +245,7 @@ export function fakeApi(
     renders,
     files,
     develop: { getState: develop.getState, setState: (patch) => develop.setState(patch) },
+    catalog,
     sliders: (root) => [...root.querySelectorAll("[data-slider]")].map((el) => sliderProps.get(Number(el.getAttribute("data-slider")))!),
     asked,
   };

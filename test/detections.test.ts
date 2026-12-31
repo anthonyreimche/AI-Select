@@ -13,6 +13,7 @@ import {
   unpackDetections,
   type Detection,
 } from "../src/detections";
+import { MODELS } from "../src/models";
 
 const entry = (target: Detection["target"], fill: number): Detection => ({
   target,
@@ -75,6 +76,22 @@ describe("what a detection is made for", () => {
     expect(detectionRev("sky", "aa", sourceKeyOf({ ...photo, fileSize: 99 }))).not.toBe(rev);
     expect(detectionRev("sky", "aa", sourceKeyOf({ ...photo, rotation: 90 }))).not.toBe(rev);
     expect(detectionRev("sky", "aa", key)).toBe(rev);
+  });
+
+  it("changes when the file is saved again at the same size", () => {
+    const key = sourceKeyOf(photo);
+    const saved = sourceKeyOf({ ...photo, fileRevision: "c7028d94d949fde5.mybb2eqc" });
+    expect(saved).not.toBe(key);
+    expect(sourceKeyOf({ ...photo, fileRevision: "05bc46639c409371.mybb2exm" })).not.toBe(saved);
+  });
+
+  it("stays when a file read again holds what it did", () => {
+    expect(sourceKeyOf({ ...photo, fileRevision: "c7028d94d949fde5" })).toBe(sourceKeyOf(photo));
+  });
+
+  it("matches what 1.1.1 kept with a photo", () => {
+    const kept = { id: "1ae607cc-477a-407d-816a-f5a5480367b4", relPath: "scene.tif", fileSize: 5121740, rotation: 0 };
+    expect(detectionRev("subject", MODELS.subject.sha256, sourceKeyOf(kept))).toBe("ab060a71");
   });
 });
 

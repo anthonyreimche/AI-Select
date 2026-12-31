@@ -1,7 +1,7 @@
 {
   "id": "ai-select",
   "name": "AI Select",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "One-click mask components for the subject, the sky, people, water, mountains, buildings and vegetation, found on your computer by small models. Fine-tune each with Edge and Feather.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
