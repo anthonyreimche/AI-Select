@@ -1,7 +1,7 @@
 {
   "name": "safelight-ai-select",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "AI Select extension for Safelight: one-click mask components for the subject, sky, people and parts of a landscape, found by models that run on your computer.",
   "type": "module",
   "scripts": {
