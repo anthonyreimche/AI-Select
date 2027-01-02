@@ -1,9 +1,14 @@
 {
   "id": "ai-select",
   "name": "AI Select",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "One-click mask components for the subject, the sky, people, water, mountains, buildings and vegetation, found on your computer by small models. Fine-tune each with Edge and Feather.",
   "icon": "https://cdn.jsdelivr.net/gh/anthonyreimche/AI-Select@main/media/icon-2.jpg",
+  "screenshots": [
+    "https://cdn.jsdelivr.net/gh/anthonyreimche/AI-Select@main/media/still.webp",
+    "https://cdn.jsdelivr.net/gh/anthonyreimche/AI-Select@main/media/clip-buildings.webp",
+    "https://cdn.jsdelivr.net/gh/anthonyreimche/AI-Select@main/media/panel.webp"
+  ],
   "author": "Anthony Reimche",
   "main": "dist/index.js",
   "license": "GPL-3.0-or-later",

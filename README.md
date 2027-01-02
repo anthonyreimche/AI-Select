@@ -14,6 +14,8 @@ The parts of the photo are found on your computer, by two small models that run 
    - **Edge** grows (right) or shrinks (left) the selection's outline.
    - **Feather** softens its edge.
 
+![AI Select changes from Sky to Buildings in its list, the theatre is marked in red, and the mask's Exposure brightens only the building.](media/clip-buildings.webp)
+
 Invert, add, subtract and intersect it with Masking's other components as usual: a sky selection with a brush subtracting a tree, say.
 
 You can choose what a new component finds in Preferences ▸ Extensions ▸ AI Select.
